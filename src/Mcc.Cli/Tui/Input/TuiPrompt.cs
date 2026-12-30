@@ -256,13 +256,12 @@ internal static class TuiPrompt
                 }
             };
 
-            view.ShowOverlay(overlay);
-
             // Focus where the fingers already are: the first field, else the default button.
-            if (editors.Count > 0)
-                editors[fields[0].Key].Focus();
-            else if (firstButton is not null)
-                firstButton.Focus();
+            // Not right after ShowOverlay: the scroll viewer adds its content to the visual tree only when it is laid out, and focusing a control outside the tree does nothing.
+            Control firstFocus = fields.Count > 0 ? editors[fields[0].Key] : firstButton!;
+            firstFocus.AttachedToVisualTree += (_, _) => firstFocus.Focus();
+
+            view.ShowOverlay(overlay);
         });
 
         if (ct.CanBeCanceled)
