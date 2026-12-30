@@ -6,7 +6,7 @@ This plugin counts successful session starts. It stores the count outside the pa
 
 1. Install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
 2. Create a class library named `SessionCounter`.
-3. Add `DMCBK.PluginSdk` version `0.1.0-preview.8`.
+3. Add `DMCBK.PluginSdk` version `0.1.0-preview.9`.
 4. Replace the generated class with this file.
 
 ```csharp
@@ -62,7 +62,7 @@ entry = "SessionCounter.cs"
 framework = "net10.0"
 api-version = "1.0"
 dmcbk = ">=0.1.0-preview.3 <0.2.0"
-umpk = ">=0.9.0-beta.4 <0.10.0"
+umpk = ">=0.10.0-beta <0.11.0"
 needs = ["commands"]
 ```
 
