@@ -1,3 +1,4 @@
+using Mcc.Cli.Input;
 using Mcc.Cli.Presentation;
 using DMCBK.Core;
 using DMCBK.Core.Commands;
@@ -16,7 +17,8 @@ internal sealed class ConsoleHostInterface : IHostInterface
     {
         CommandOutput = new ConsoleCommandOutput(renderer, colorDepth);
         AuthInteraction = new ConsoleAuthInteraction(colorDepth);
-        ResourcePackPrompt = new ConsoleResourcePackPrompt();
+        // Nobody can answer a file-driven run. Without a prompt the pack is declined at once, with a warning that says why, instead of holding the login until the question times out.
+        ResourcePackPrompt = FileInputDriver.IsEnabled ? null : new ConsoleResourcePackPrompt();
     }
 
     public IUserPrompt? Prompt => null;

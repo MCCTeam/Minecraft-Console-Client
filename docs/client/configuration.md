@@ -170,7 +170,7 @@ AutoDiscoverForgeModTranslationSources = true
 ForgeModTranslationPath = ""
 ```
 
-Resource-pack policy accepts `accept`, `decline`, or `prompt`. A required pack can affect whether the server allows you to play. MCC can read translation content without becoming a graphical Minecraft client.
+Resource-pack policy accepts `accept`, `decline`, or `prompt`. With `prompt`, MCC asks about each pack and declines it if you do not answer within 60 seconds. A file-input run cannot answer, so it declines at once. A required pack can affect whether the server allows you to play. MCC can read translation content without becoming a graphical Minecraft client.
 
 Read [languages](languages.md) for MCC translation fallback and `/lang`.
 
