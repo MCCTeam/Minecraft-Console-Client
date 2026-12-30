@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -8,6 +9,7 @@ using Avalonia.Threading;
 using Consolonia;
 using Consolonia.Core.Drawing.PixelBufferImplementation;
 using Consolonia.Core.Dummy;
+using Consolonia.Core.Infrastructure;
 using Mcc.Cli.Tui.Hosting;
 using Mcc.Cli.Tui.Input;
 using Xunit;
@@ -66,7 +68,7 @@ public sealed class TuiPromptFocusTests
         var lifetime = new ClassicDesktopStyleApplicationLifetime();
         AppBuilder.Configure<MccTuiApp>()
             .UseConsolonia()
-            .UseConsole(new DummyConsole(100, 40))
+            .UseConsole(DispatchProxy.Create<IConsole, HeadlessConsole>())
             .UseConsoleColorMode(new RgbConsoleColorMode())
             .SetupWithLifetime(lifetime);
 
@@ -91,5 +93,17 @@ public sealed class TuiPromptFocusTests
             Button button => $"Button:{button.Content}",
             var other => other?.GetType().Name ?? "nothing",
         };
+    }
+
+    /// <summary>
+    /// A console without a terminal behind it: the output is Consolonia's dummy, and no input ever arrives.
+    /// Consolonia's own <c>DummyConsole</c> does not fit, because its base class configures the real console, which fails on Windows when stdin is a pipe.
+    /// </summary>
+    public class HeadlessConsole : DispatchProxy
+    {
+        private readonly DummyConsoleOutput _output = new(100, 40);
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
+            => method!.DeclaringType!.IsInstanceOfType(_output) ? method.Invoke(_output, args) : null;
     }
 }
