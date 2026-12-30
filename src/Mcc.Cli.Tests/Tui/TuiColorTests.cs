@@ -28,6 +28,7 @@ namespace Mcc.Cli.Tests.Tui;
 /// <see cref="MonochromeConsoleColorMode"/> is installed at Consolonia's own colour-mapping seam, which is what makes the switch complete rather than partial: MCC's own brushes, Consolonia's theme, the minimap and the server's chat colours all pass through it.
 /// </para>
 /// </summary>
+[Collection(AvaloniaCollection.Name)]
 public sealed class TuiColorTests
 {
     // --------------------------------------------------------------------------------------------------- The whole-surface switch ---------------------------------------------------------------------------------------------------

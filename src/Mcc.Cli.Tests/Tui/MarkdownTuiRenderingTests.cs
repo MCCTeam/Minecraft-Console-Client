@@ -19,6 +19,7 @@ namespace Mcc.Cli.Tests.Tui;
 /// These assert the TUI gets CONTROLS, and that no escape sequence survives into one.
 /// </para>
 /// </summary>
+[Collection(AvaloniaCollection.Name)]
 public sealed class MarkdownTuiRenderingTests
 {
     private const string Page = """
