@@ -25,7 +25,7 @@
 >
 > After 13 years of active development, we are rewriting MCC from the ground up to make development faster and enable powerful new features. The rewrite is currently being led by [@milutinke](https://github.com/milutinke). Along the refactoring, the client is being polished, the UX and UI are being improved, new features are being added and existing ones improved. ✨
 >
-> **Update (10.10.2026)** The early access build (No. 12) for the 2.0 client is available for download: [here](https://github.com/MCCTeam/Minecraft-Console-Client/releases/tag/v2.0.0-early-access.12)
+> **Update (30.12.2026)** The early access build (No. 14) for the 2.0 client is available for download: [here](https://github.com/MCCTeam/Minecraft-Console-Client/releases/tag/v2.0.0-early-access.14)
 >
 > Please leave feedback on Discord.
 >
