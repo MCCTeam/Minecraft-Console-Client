@@ -84,7 +84,8 @@ internal static class EnvironmentReport
     {
         try
         {
-            return Console.OutputEncoding.WebName;
+            // Redirected output has its own encoding (see RedirectedStreams), so the console's setting would name the wrong one.
+            return Console.IsOutputRedirected ? Console.Out.Encoding.WebName : Console.OutputEncoding.WebName;
         }
         catch (IOException)
         {

@@ -4,6 +4,7 @@ This project is MCC's executable. It connects DMCBK's portable client services t
 
 ## Entry points
 
+- [Startup/RedirectedStreams.cs](Startup/RedirectedStreams.cs) runs first and makes each redirected standard stream UTF-8. It leaves a stream that is attached to a terminal alone.
 - [Program.cs](Program.cs) calls `CliHost.RunAsync`, handles early tools, loads configuration, chooses the host adapters, builds the client, and attaches plugins and the marketplace.
 - The classic host loop lives in `Program.cs`. It chooses rich input, plain input, or file input and sends lines through the DMCBK command service.
 - [Tui/Hosting/TuiHost.cs](Tui/Hosting/TuiHost.cs) drives the client through the terminal UI. [TuiBackend.cs](Tui/Hosting/TuiBackend.cs) owns the UI thread and posts work to it.
@@ -13,7 +14,7 @@ This project is MCC's executable. It connects DMCBK's portable client services t
 
 | Folder | Responsibility |
 | --- | --- |
-| `Startup/` | Arguments, help, application version, guided login, and idle startup |
+| `Startup/` | Redirected stream encoding, arguments, help, application version, guided login, and idle startup |
 | `Hosting/` | Application lifetime, shutdown, and shared host state |
 | `Hosting/Classic/` | Console implementations of DMCBK authentication, output, UI, and resource-pack interfaces |
 | `Configuration/` | Console settings, TOML overrides, and environment files |
