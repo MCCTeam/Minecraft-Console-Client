@@ -12,6 +12,7 @@ namespace Mcc.Cli.Tests.Tui;
 /// Guards the name a TUI container cell shows.
 /// The cell used to print the registry path ("red_stained_", "netherite_sw"), which is an id, not a name; it now resolves the vanilla lang entry through the same <c>InventoryRendering.TypeName</c> the text listing uses, prefers a server-given custom name, and cuts the RESOLVED name to the cell's width.
 /// </summary>
+[Collection(AvaloniaCollection.Name)]
 public sealed class SlotCellNameTests
 {
     private static readonly ITranslationSource Translations = HostTranslations.CreateDefault();

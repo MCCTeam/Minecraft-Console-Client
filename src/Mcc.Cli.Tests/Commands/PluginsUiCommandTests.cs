@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Mcc.Cli.Tests.Tui;
 using Mcc.Cli.Tui.Plugins;
 using DMCBK.Core;
 using DMCBK.Core.Commands;
@@ -15,6 +16,7 @@ namespace Mcc.Cli.Tests.Commands;
 /// The <c>plugins ui</c> entry point and the settings editor's TOML layer.
 /// Dialog rendering needs a live UI and is verified by hand; everything below it is pure and pinned here: the verb falls back to text without a dialog host, rows parse out of real-world settings files, edits render back to valid TOML, and merging touches only the edited lines.
 /// </summary>
+[Collection(AvaloniaCollection.Name)]
 public sealed class PluginsUiCommandTests
 {
     [Fact]

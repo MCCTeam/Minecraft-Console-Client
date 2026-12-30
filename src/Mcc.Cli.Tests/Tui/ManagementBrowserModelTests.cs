@@ -11,6 +11,7 @@ using Xunit;
 
 namespace Mcc.Cli.Tests.Tui;
 
+[Collection(AvaloniaCollection.Name)]
 public sealed class ManagementBrowserModelTests
 {
     [Theory]

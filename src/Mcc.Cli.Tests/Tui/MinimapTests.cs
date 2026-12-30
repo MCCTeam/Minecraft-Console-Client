@@ -15,6 +15,7 @@ namespace Mcc.Cli.Tests.Tui;
 /// Unit tests for the pure, host-side minimap logic: the namespaced-id to PascalCase key conversion, the embedded block-color table, the embedded entity classifier, and the core surface-region record.
 /// The Consolonia views themselves are integration-smoke (live spread), but this classification/color mapping is deterministic and testable without a session.
 /// </summary>
+[Collection(AvaloniaCollection.Name)]
 public sealed class MinimapTests
 {
     [Fact]
