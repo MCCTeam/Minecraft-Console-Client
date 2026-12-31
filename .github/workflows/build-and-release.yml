@@ -143,9 +143,9 @@ jobs:
           root = ET.parse('artifacts/test-results/mcc.trx').getroot()
           counts = next(item.attrib for item in root.iter() if item.tag.rsplit('}', 1)[-1] == 'Counters')
           for key in ('total', 'executed', 'passed'):
-              assert int(counts[key]) == 918, counts
+              assert int(counts[key]) == 939, counts
           assert int(counts['failed']) == 0, counts
-          print('All 918 CLI tests passed without skips.')
+          print('All 939 CLI tests passed without skips.')
           PY
       - name: Publish self-contained single-file executable
         run: |
