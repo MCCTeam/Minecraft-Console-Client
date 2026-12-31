@@ -44,6 +44,8 @@ To pass piped source on a POSIX shell:
 printf '%s\n' '# beacon 1' 'show 2 + 3' | ./Mcc.Cli run --stdin --stdin-name calculation.bcn
 ```
 
+Piped source and redirected output use UTF-8 on every operating system. See [Drive MCC through pipes](../client/automation.md#drive-mcc-through-pipes) for the PowerShell settings.
+
 ### Exit codes
 
 | Code | Meaning |

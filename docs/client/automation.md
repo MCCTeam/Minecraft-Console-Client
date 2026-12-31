@@ -57,6 +57,28 @@ An exact bare `quit` or `exit` line stops the file driver. This special behavior
 
 `/exit <code>` routes through the normal command dispatcher and controls the process exit code. A remote disconnect also ends a file-input run.
 
+## Drive MCC through pipes
+
+A program can start MCC with redirected standard input and output instead of file input. MCC then reads one command per line from standard input. It stops when the input closes.
+
+Redirected streams always use UTF-8, on every operating system. The Windows code page and the Unix locale do not change this. The rule applies to standard input, standard output and standard error separately, and also covers `--help` and the one-shot [Beacon commands](../beacon/commands.md).
+
+- MCC writes no byte order mark. It ignores one at the start of the input.
+- Bytes that are not valid UTF-8 become the replacement character `U+FFFD`.
+- With `Glyphs = "auto"`, redirected output uses ASCII symbols instead of emoji. Text from a server or a script keeps its emoji.
+
+Set UTF-8 in the program that starts MCC too. For example, in PowerShell:
+
+```powershell
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+"/log é 漢字", "/exit" | .\Mcc.Cli.exe --configurations (Join-Path $HOME "mcc-data/configurations")
+```
+
+The first line sets the encoding that PowerShell sends. The second line sets the encoding that PowerShell expects from MCC. It also changes the code page of that console window.
+
+A stream that stays attached to a terminal keeps the terminal's encoding. MCC does not change the code page of a Windows console, because the change would affect other programs in the same window and remain after MCC exits.
+
 ## Environment variables
 
 | Variable | Use |

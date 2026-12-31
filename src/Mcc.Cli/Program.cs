@@ -29,6 +29,9 @@ using Umpk.Client;
 using Umpk.Client.Events;
 using Umpk.Data.Java;
 
+// First, because the early one-shots below already read and write the standard streams.
+RedirectedStreams.UseUtf8();
+
 return await CliHost.RunAsync(args).ConfigureAwait(false);
 
 /// <summary>

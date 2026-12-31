@@ -54,6 +54,8 @@ A successful send is not proof of a server-side change. Inspect the resulting sn
 
 For broken colors, set `ConsoleColorMode = "disable"`. For missing symbols, set `Glyphs = "ascii"`. Both keys belong in `console.toml [General]`.
 
+If accents, `§` or non-Latin text break when another program runs MCC, set that program to UTF-8. Redirected MCC streams always use UTF-8. See [Drive MCC through pipes](../client/automation.md#drive-mcc-through-pipes).
+
 Use classic mode when stdin or output is redirected. Use a real terminal for the TUI. Enlarge a narrow terminal if a view uses separate list/detail navigation.
 
 ## Script and plugin problems

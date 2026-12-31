@@ -37,6 +37,7 @@ internal static class GlyphModeResolver
     ///   </description></item>
     ///   <item><description>
     /// Redirected output is not a terminal.
+    /// It is always UTF-8 and could carry the glyphs, so this test and not the encoding is what rules them out.
     /// Emoji are double-width, and a log file or a pipe into a parser has no business carrying them, so ASCII is the safer default there.
     /// It also keeps the file-input test harness deterministic across machines.
     ///   </description></item>
