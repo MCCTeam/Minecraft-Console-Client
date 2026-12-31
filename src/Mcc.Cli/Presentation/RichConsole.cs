@@ -1,9 +1,12 @@
 using Mcc.Cli.Hosting;
+using System.Diagnostics.CodeAnalysis;
+using System.Text;
 using System.Threading.Channels;
 using ConsoleInteractive;
 using Mcc.Cli.Configuration;
 using DMCBK.Core;
 using DMCBK.Core.Commands;
+using Wcwidth;
 
 namespace Mcc.Cli.Presentation;
 
@@ -20,11 +23,31 @@ internal static class RichConsole
     /// The live REPL's line channel, published while <see cref="RunAsync"/> is running so a command that has to ask a question can take the next line the user types.
     /// <para>
     /// It has to be this channel and not a second reader.
-    /// <see cref="ConsoleReader"/> owns the keyboard for as long as the REPL lives, and a <see cref="Console.ReadLine"/> beside it would race the read thread for keystrokes.
+    /// <see cref="ConsoleReader"/> owns the keyboard while the REPL runs, except while a <see cref="ConsolePrompt"/> is open, and a <see cref="Console.ReadLine"/> beside it would race the read thread for keystrokes.
     /// While a command runs the REPL is inside <c>await processLine(...)</c>, so the channel is buffering and nobody else is reading from it.
     /// </para>
     /// </summary>
     private static ChannelReader<string>? _lines;
+
+    // Held by the one ConsolePrompt that is open.
+    private static readonly SemaphoreSlim PromptTurn = new(1, 1);
+
+    // Guards the reader thread's start and stop, the two flags that decide which is due, and the history.
+    private static readonly Lock ReaderGate = new();
+    private static bool _replRunning;
+    private static bool _promptOpen;
+
+    // The reader's own history is wiped when its thread stops and cannot be read back, so this copy restores it after a prompt.
+    private static readonly List<string> History = [];
+    private static int _historyLimit = 32;
+
+    // True while the REPL awaits a command, which is when it is not reading the line channel itself.
+    private static volatile bool _commandRunning;
+
+    // Guards the prompt's input row, so a line written while the user types goes above the row instead of into it.
+    // Always taken before ConsoleInteractive's own write lock, never after.
+    private static readonly Lock RowGate = new();
+    private static string? _promptRow;
 
     /// <summary>True while the rich REPL is running and can hand over the next typed line.</summary>
     public static bool CanRequestLine => Volatile.Read(ref _lines) is not null;
@@ -47,6 +70,168 @@ internal static class RichConsole
         {
             return string.Empty;
         }
+    }
+
+    /// <summary>
+    /// Stops the REPL's reader thread, if it runs, so a <see cref="ConsolePrompt"/> is the only reader of the keyboard.
+    /// Returns the unsent text that was on the input line, when it can be the start of an answer.
+    /// </summary>
+    /// <param name="expected">
+    /// True when the user expects the question, so what they typed while the command ran belongs to it.
+    /// Text typed for any other reason, a half-written chat message for one, goes to the history instead: ConsoleInteractive cannot put it back on the input line, but the Up key can.
+    /// </param>
+    internal static async Task<string> TakeKeyboardAsync(bool expected, CancellationToken ct)
+    {
+        await PromptTurn.WaitAsync(ct).ConfigureAwait(false);
+        lock (ReaderGate)
+        {
+            _promptOpen = true;
+            if (!_replRunning)
+                return string.Empty;
+
+            string typedAhead = ConsoleReader.GetBufferContent().Text.Replace("\0", string.Empty, StringComparison.Ordinal);
+            StopReader();
+            lock (RowGate)
+            {
+                // A completion still being computed for the command line must not open a popup over the prompt.
+                Interlocked.Increment(ref _suggestionGeneration);
+                ConsoleSuggestion.ClearSuggestions();
+            }
+
+            if (expected && _commandRunning)
+                return typedAhead;
+
+            Remember(typedAhead);
+            return string.Empty;
+        }
+    }
+
+    /// <summary>Ends the prompt and, when the REPL is still running, gives the keyboard back to its reader thread.</summary>
+    internal static void ReturnKeyboard()
+    {
+        lock (ReaderGate)
+        {
+            _promptOpen = false;
+            if (_replRunning)
+            {
+                foreach (string line in History)
+                    ConsoleBuffer.AddToBackreadBuffer(PadWideCharacters(line));
+                ConsoleReader.BeginReadThread();
+            }
+        }
+
+        PromptTurn.Release();
+    }
+
+    /// <summary>
+    /// Takes a line that was submitted while the command now asking a question was already running.
+    /// Without this, a user who pastes a command and its answers together would have the answers, a password included, sent as chat afterwards.
+    /// </summary>
+    internal static bool TryTakeQueuedLine([NotNullWhen(true)] out string? line)
+    {
+        line = null;
+        if (!_commandRunning || Volatile.Read(ref _lines) is not { } lines)
+            return false;
+
+        while (lines.TryRead(out line))
+        {
+            // The REPL ignores empty lines, so a doubled Enter after the command is not an answer either.
+            if (line.Length == 0)
+                continue;
+
+            string answer = line;
+            lock (ReaderGate)
+                History.RemoveAll(entry => entry == answer);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Draws the prompt's input row in place of the one on screen.</summary>
+    internal static void DrawPromptRow(string display)
+    {
+        if (!EchoesInput)
+            return;
+
+        lock (RowGate)
+        {
+            string row = PromptLineEditor.Row(display, Console.BufferWidth);
+            int stale = Math.Max(0, PromptLineEditor.Width(_promptRow ?? string.Empty) - PromptLineEditor.Width(row));
+            Console.Write("\r" + row + new string(' ', stale) + new string('\b', stale));
+            _promptRow = row;
+        }
+    }
+
+    /// <summary>Clears the prompt's input row, if one is on screen.</summary>
+    internal static void ErasePromptRow()
+    {
+        lock (RowGate)
+        {
+            if (_promptRow is not { } row)
+                return;
+
+            Console.Write("\r" + new string(' ', PromptLineEditor.Width(row)) + "\r");
+            _promptRow = null;
+        }
+    }
+
+    /// <summary>
+    /// Turns the prompt's input row into an ordinary line of output.
+    /// Written past <see cref="HostConsole.Transcript"/> on purpose: answers do not belong in the session log.
+    /// </summary>
+    internal static void CommitPromptRow(string display)
+    {
+        lock (RowGate)
+        {
+            ErasePromptRow();
+            if (!EchoesInput)
+                return;
+
+            if (HostConsole.IsRich)
+                ConsoleWriter.WriteLine("> " + display);
+            else
+                Console.WriteLine("> " + display);
+        }
+    }
+
+    // The rules of ConsoleBuffer.AddToBackreadBuffer, so the copy matches the reader's own history.
+    private static void Remember(string line)
+    {
+        if (string.IsNullOrWhiteSpace(line) || (History.Count > 0 && History[^1] == line))
+            return;
+
+        History.Add(line);
+        if (History.Count > _historyLimit)
+            History.RemoveAt(0);
+    }
+
+    private static bool EchoesInput => ConsoleReader.DisplayUesrInput && !Console.IsOutputRedirected;
+
+    private static void StopReader()
+    {
+        try
+        {
+            ConsoleReader.StopReadThread();
+        }
+        catch (IOException)
+        {
+            // The thread has ended by now; only the last step, blanking the input line, needs a terminal.
+        }
+    }
+
+    // ConsoleBuffer marks the second cell of a wide character with a NUL.
+    private static string PadWideCharacters(string line)
+    {
+        var padded = new StringBuilder(line.Length);
+        foreach (char c in line)
+        {
+            padded.Append(c);
+            if (UnicodeCalculator.GetWidth(c) == 2)
+                padded.Append('\0');
+        }
+
+        return padded.ToString();
     }
 
     /// <summary>True when stdin and stdout are both a real terminal (so the key-listener reader is safe to use).</summary>
@@ -79,7 +264,7 @@ internal static class RichConsole
         ConsoleWriter.UseVT100ColorCode = true;
 
         ConsoleReader.DisplayUesrInput = console.DisplayInput;
-        ConsoleBuffer.SetBackreadBufferLimit(console.HistoryInputRecords);
+        _historyLimit = ConsoleBuffer.SetBackreadBufferLimit(console.HistoryInputRecords);
 
         // Legacy forces Enable_Color off when the color mode is "disable"; folded into colorDepth here since Disable is one of the depths ResolveColorDepth can already produce.
         bool suggestionColor = console.SuggestionsEnabled && colorDepth != ConsoleColorDepth.Disable;
@@ -99,7 +284,26 @@ internal static class RichConsole
     }
 
     /// <summary>The console line sink for the rich path (interleaves cleanly with the live input line).</summary>
-    public static void WriteLine(string line) => ConsoleWriter.WriteLine(line);
+    public static void WriteLine(string line)
+    {
+        lock (RowGate)
+        {
+            string? row = _promptRow;
+            ErasePromptRow();
+            ConsoleWriter.WriteLine(line);
+            RestorePromptRow(row);
+        }
+    }
+
+    // Puts back a row that ErasePromptRow took off the screen.
+    private static void RestorePromptRow(string? row)
+    {
+        if (row is null)
+            return;
+
+        Console.Write(row);
+        _promptRow = row;
+    }
 
     /// <summary>
     /// Clears the screen in the one order ConsoleInteractive survives.
@@ -125,6 +329,17 @@ internal static class RichConsole
             return;
         }
 
+        lock (RowGate)
+        {
+            string? row = _promptRow;
+            ErasePromptRow();
+            ClearTerminal(confirmation);
+            RestorePromptRow(row);
+        }
+    }
+
+    private static void ClearTerminal(string? confirmation)
+    {
         // 1. Tear the popup down while the screen it captured is still intact, so its replay writes real
         // content and InUse goes false.
         // Legacy clears after the wipe (ClassicConsoleBackend.cs:137-138), which only avoids a ghost row because a homed cursor drives every cursorTop negative and ClearSingleSuggestionPopup bails at ConsoleSuggestion.cs:582.
@@ -174,18 +389,32 @@ internal static class RichConsole
 
         var lines = Channel.CreateUnbounded<string>(new UnboundedChannelOptions
         {
-            SingleReader = true,
+            SingleReader = false, // a ConsolePrompt takes queued lines too
             SingleWriter = false,
         });
 
-        void OnMessage(object? sender, string line) => lines.Writer.TryWrite(line);
+        void OnMessage(object? sender, string line)
+        {
+            // Not under ReaderGate: this runs on the reader thread, which a prompt joins while it holds that lock.
+            // The reader is stopped before the history is used, and Join orders the two.
+            Remember(line);
+            lines.Writer.TryWrite(line);
+        }
+
         void OnInputChange(object? sender, ConsoleReader.Buffer buffer) => RefreshSuggestions(client, buffer);
 
         ConsoleReader.MessageReceived += OnMessage;
         if (suggestionsEnabled)
             ConsoleReader.OnInputChange += OnInputChange;
 
-        ConsoleReader.BeginReadThread();
+        lock (ReaderGate)
+        {
+            History.Clear();
+            _replRunning = true;
+            if (!_promptOpen)
+                ConsoleReader.BeginReadThread();
+        }
+
         Volatile.Write(ref _lines, lines.Reader);
 
         try
@@ -205,13 +434,27 @@ internal static class RichConsole
                 if (line.Length == 0)
                     continue;
 
-                await processLine(line).ConfigureAwait(false);
+                _commandRunning = true;
+                try
+                {
+                    await processLine(line).ConfigureAwait(false);
+                }
+                finally
+                {
+                    _commandRunning = false;
+                }
             }
         }
         finally
         {
             Volatile.Write(ref _lines, null);
-            ConsoleReader.StopReadThread();
+            lock (ReaderGate)
+            {
+                _replRunning = false;
+                if (!_promptOpen)
+                    StopReader();
+            }
+
             ConsoleReader.MessageReceived -= OnMessage;
             ConsoleReader.OnInputChange -= OnInputChange;
             ConsoleSuggestion.ClearSuggestions();
@@ -239,13 +482,16 @@ internal static class RichConsole
                 (ConsoleSuggestion.Suggestion[] suggestions, Tuple<int, int> range) =
                     await ComputeAsync(client, text, cursor).ConfigureAwait(false);
 
-                if (generation != Volatile.Read(ref _suggestionGeneration))
-                    return;
+                lock (RowGate)
+                {
+                    if (generation != Volatile.Read(ref _suggestionGeneration))
+                        return;
 
-                if (suggestions.Length == 0)
-                    ConsoleSuggestion.ClearSuggestions();
-                else
-                    ConsoleSuggestion.UpdateSuggestions(suggestions, range);
+                    if (suggestions.Length == 0)
+                        ConsoleSuggestion.ClearSuggestions();
+                    else
+                        ConsoleSuggestion.UpdateSuggestions(suggestions, range);
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
