@@ -71,6 +71,8 @@ A handler can use `cooldown 300 seconds named "warning"`. The cooldown limits re
 2. Use `show` for multiline internal-command output.
 3. Add delays when sending repeated messages.
 
+A live client writes each `show` line from an event handler, a timer or a background task to the host's command output at once. A failed handler or timer writes one error line there. The same failure is not repeated for 60 seconds. Top-level statements, `on start` and script commands return their lines to the caller that ran them. `show` has no rate limit, so add a cooldown to a handler for a frequent event.
+
 All scripts share a chat allowance of eight messages per ten seconds. Excess messages queue and produce warnings. `chat_bucket()` exposes the current bucket state.
 
 ## Read and act on game state
@@ -151,7 +153,49 @@ This script reports the available branch. Offline execution reports `Position is
 
 An inventory selector can be a simple item name, such as `"torch"`. Matching accepts the optional `minecraft:` prefix. It treats underscores, spaces, and hyphens as equivalent for basic names.
 
-A selector map can add criteria, including `type`, `name`, `name_contains`, `lore_contains`, and `min_count`. Use a simple selector first. Add criteria only when several item variants need separation.
+A selector map can add criteria. An item must meet every criterion in the map. Use a simple selector first. Add criteria only when several item variants need separation.
+
+| Criterion | Matches |
+| --- | --- |
+| `type` | The item type or display name, compared like a simple selector |
+| `name` | The complete display name, ignoring case |
+| `name_contains` | Part of the display name, ignoring case |
+| `name_matches` | A regular expression on the display name |
+| `lore_contains` | Part of one lore line, ignoring case |
+| `lore_matches` | A regular expression on one lore line |
+| `min_count` | A stack with at least this count |
+| `"named"` | `yes` for an item with a custom display name, `no` for other items |
+
+Regular expressions are case-sensitive. An item without lore never meets a lore criterion.
+
+## Slot records and item lore
+
+`inv.list()`, `inv.armor()` and the `slots` of `inv.container()` use the same slot record. The fields are `slot`, `type`, `name`, `count` and `lore`. The items in `trade.list()` have `type`, `name`, `count` and `lore`.
+
+`lore` is a list of plain text with one entry for each tooltip line. It is none when the item has no lore. Many server shops show prices only in these lines.
+
+Open a shop window, and then run this script:
+
+```beacon
+# beacon 1
+# needs: inventory.read
+set shop to inv.container()
+if shop is set then
+  for each item in shop.slots
+    if item.lore is set then
+      show "{item.name}: {join(item.lore, " / ")}"
+    end if
+  end for
+else
+  show "No container is open"
+end if
+```
+
+The `slots` list contains the container's own slots, followed by the player inventory.
+
+The `container_open` record contains `window`, `title` and `kind`, but no slots. The server sends the slots after it opens the window. In a handler, wait briefly before you call `inv.container()`.
+
+Colors from text components are not part of the text. Section-sign codes that a server writes into the text stay in the line. A pattern such as `^Price` does not match a line that starts with `§6`.
 
 Reading a slot snapshot does not move an item. An inventory action requests a server-side change. After the action, check the observed inventory again when your next decision depends on it.
 
