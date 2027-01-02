@@ -103,9 +103,9 @@ Use `lock shared` for shared updates. [State and integrations](state-and-integra
 | `server.scoreboard()` | A scoreboard snapshot. |
 | `server.bossbars()` | Observed bossbar rows. |
 | `server.score(objective, holder)` | One observed scoreboard value. |
-| `world.block_at(x, y, z)` | One loaded block observation. |
+| `world.block_at(x, y, z)` | One loaded block observation: `name`, `id` and `properties`. `properties` is a map such as `{facing: "north"}`, or `none` when the block has no state properties and before 1.13. |
 | `world.light_at(x, y, z)` | One loaded light observation. |
-| `world.biome_at(x, y, z)` | One loaded biome observation. |
+| `world.biome_at(x, y, z)` | The biome name that the server uses, such as `minecraft:plains`, or `none` when the chunk is not loaded. |
 | `world.sign_text(x, y, z)` | Observed sign text. |
 | `world.find_blocks(type, radius, maximum)` | Nearby tracked blocks that match a type. |
 | `world.find_signs(text, radius, maximum)` | Nearby tracked signs that match text. |
@@ -113,7 +113,7 @@ Use `lock shared` for shared updates. [State and integrations](state-and-integra
 | `world.place(x, y, z[, face])` | Request placement against the selected face. |
 | `world.use(x, y, z)` | Request opening a container and return its observation or `none`. |
 | `world.looking_at([range])` | The current block hit observation, when available. |
-| `entities.near([radius[, maximum]])` | Nearby tracked entity rows, nearest first. |
+| `entities.near([radius[, maximum]])` | Nearby tracked entity rows, nearest first. Villagers and zombie villagers have `villager_type`, `villager_profession` and `villager_level` from 1.14. |
 | `entities.of_type(type[, radius[, maximum]])` | Nearby rows for one entity type. |
 | `entities.by_id(id)` | A currently tracked entity row, or `none`. |
 | `entities.nearest([type[, radius]])` | The nearest matching row, or `none`. |

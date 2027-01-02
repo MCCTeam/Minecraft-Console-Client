@@ -30,7 +30,7 @@ id = "example-plugin"
 version = "2.0.0"
 api-version = "1.0"
 dmcbk = ">=0.1.0-preview.3 <0.2.0"
-umpk = ">=0.10.0-beta <0.11.0"
+umpk = ">=0.12.0-beta <0.13.0"
 framework = "net10.0"
 needs = ["commands"]
 yanked = false
@@ -70,7 +70,7 @@ entry = "ExamplePlugin.dll"
 framework = "net10.0"
 api-version = "1.0"
 dmcbk = ">=0.1.0-preview.3 <0.2.0"
-umpk = ">=0.10.0-beta <0.11.0"
+umpk = ">=0.12.0-beta <0.13.0"
 needs = ["commands"]
 deps = ["lib/ExampleHelpers.dll"]
 man = ["example-plugin"]
