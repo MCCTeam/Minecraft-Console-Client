@@ -49,7 +49,7 @@ entry = "SessionJournal.cs"
 framework = "net10.0"
 api-version = "1.0"
 dmcbk = ">=0.1.0-preview.3 <0.2.0"
-umpk = ">=0.10.0-beta <0.11.0"
+umpk = ">=0.12.0-beta <0.13.0"
 needs = ["commands", "beacon"]
 man = ["session-journal"]
 ```
@@ -66,7 +66,7 @@ Create a small packaging tool. Run these commands from the repository root:
 
 ```sh
 dotnet new console --framework net10.0 --output tools/PackRelease
-dotnet add tools/PackRelease package DMCBK.Marketplace --version 0.1.0-preview.11
+dotnet add tools/PackRelease package DMCBK.Marketplace --version 0.1.0-preview.12
 ```
 
 Replace `tools/PackRelease/Program.cs` with:
@@ -118,7 +118,7 @@ id = "session-journal"
 version = "1.0.0"
 api-version = "1.0"
 dmcbk = ">=0.1.0-preview.3 <0.2.0"
-umpk = ">=0.10.0-beta <0.11.0"
+umpk = ">=0.12.0-beta <0.13.0"
 framework = "net10.0"
 needs = ["commands", "beacon"]
 yanked = false

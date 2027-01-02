@@ -6,8 +6,8 @@ target = "any"
 entry = "ReleaseSmoke.cs"
 framework = "net10.0"
 api-version = "1.0"
-dmcbk = ">=0.1.0-preview.11 <0.2.0"
-umpk = ">=0.10.0-beta <0.11.0"
+dmcbk = ">=0.1.0-preview.12 <0.2.0"
+umpk = ">=0.12.0-beta <0.13.0"
 needs = ["commands"]
 
 [services]
