@@ -34,7 +34,7 @@ internal static class RichConsole
 
     // Guards the reader thread's start and stop, the two flags that decide which is due, and the history.
     private static readonly Lock ReaderGate = new();
-    private static bool _replRunning;
+    private static volatile bool _replRunning;
     private static bool _promptOpen;
 
     // The reader's own history is wiped when its thread stops and cannot be read back, so this copy restores it after a prompt.
@@ -48,6 +48,10 @@ internal static class RichConsole
     // Always taken before ConsoleInteractive's own write lock, never after.
     private static readonly Lock RowGate = new();
     private static string? _promptRow;
+
+    // ConsoleInteractive asks the terminal for the cursor position twice per write, and a terminal can take a quarter of a second to answer.
+    // So the lines written while the REPL runs are drawn together and in the background: a chat line then does not hold up the session loop, and a long command output costs one write instead of one per line.
+    private static readonly PendingLines Pending = new(DrawPending);
 
     /// <summary>True while the rich REPL is running and can hand over the next typed line.</summary>
     public static bool CanRequestLine => Volatile.Read(ref _lines) is not null;
@@ -156,6 +160,7 @@ internal static class RichConsole
 
         lock (RowGate)
         {
+            DrawPending();
             string row = PromptLineEditor.Row(display, Console.BufferWidth);
             int stale = Math.Max(0, PromptLineEditor.Width(_promptRow ?? string.Empty) - PromptLineEditor.Width(row));
             Console.Write("\r" + row + new string(' ', stale) + new string('\b', stale));
@@ -184,6 +189,7 @@ internal static class RichConsole
     {
         lock (RowGate)
         {
+            DrawPending();
             ErasePromptRow();
             if (!EchoesInput)
                 return;
@@ -286,13 +292,35 @@ internal static class RichConsole
     /// <summary>The console line sink for the rich path (interleaves cleanly with the live input line).</summary>
     public static void WriteLine(string line)
     {
+        // Outside the REPL a Console.ReadLine may be waiting, which blocks the cursor query of a background write, and the process may be about to exit.
+        if (_replRunning)
+        {
+            Pending.Add(line);
+            return;
+        }
+
         lock (RowGate)
         {
-            string? row = _promptRow;
-            ErasePromptRow();
-            ConsoleWriter.WriteLine(line);
-            RestorePromptRow(row);
+            DrawPending();
+            DrawAbovePromptRow(line);
         }
+    }
+
+    private static void DrawPending()
+    {
+        lock (RowGate)
+        {
+            if (Pending.Take() is { } lines)
+                DrawAbovePromptRow(lines);
+        }
+    }
+
+    private static void DrawAbovePromptRow(string text)
+    {
+        string? row = _promptRow;
+        ErasePromptRow();
+        ConsoleWriter.WriteLine(text);
+        RestorePromptRow(row);
     }
 
     // Puts back a row that ErasePromptRow took off the screen.
@@ -331,6 +359,7 @@ internal static class RichConsole
 
         lock (RowGate)
         {
+            DrawPending();
             string? row = _promptRow;
             ErasePromptRow();
             ClearTerminal(confirmation);
@@ -348,9 +377,9 @@ internal static class RichConsole
 
         // 2. Evict the background ring. The submodule exposes no flush and is read-only (AGENTS.md), so
         // writing MaxValueOfMaxSuggestionCount blank lines through ConsoleWriter is the only lever: it is exactly the number of slots, so no pre-clear line can survive to be replayed.
+        // In one write, because each write waits for the terminal; the ring splits it into lines.
         // Before the wipe, so the blanks scroll away with everything else instead of landing on a cleared screen.
-        for (int i = 0; i < ConsoleSuggestion.MaxValueOfMaxSuggestionCount; i++)
-            ConsoleWriter.WriteLine(string.Empty);
+        ConsoleWriter.WriteLine(new string('\n', ConsoleSuggestion.MaxValueOfMaxSuggestionCount - 1));
 
         TryRawClear();
 
@@ -454,6 +483,8 @@ internal static class RichConsole
                 if (!_promptOpen)
                     StopReader();
             }
+
+            DrawPending();
 
             ConsoleReader.MessageReceived -= OnMessage;
             ConsoleReader.OnInputChange -= OnInputChange;
