@@ -183,6 +183,37 @@ public sealed class TuiColorTests
         Assert.Contains("Lv 7 (123 XP)", text, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("darkness", "🌑", 41, 39, 33)]
+    [InlineData("trial_omen", "🗝", 22, 166, 166)]
+    [InlineData("raid_omen", "🗡", 222, 69, 8)]
+    [InlineData("wind_charged", "🌪", 220, 175, 255)]
+    [InlineData("weaving", "🕸", 120, 105, 90)]
+    [InlineData("oozing", "🟢", 153, 255, 163)]
+    [InlineData("infested", "🦠", 140, 155, 188)]
+    [InlineData("breath_of_the_nautilus", "🐚", 15, 255, 238)]
+    [InlineData("freezing", "❄", 158, 238, 238)]
+    public void StatusBar_RendersEffectIconAndColour(string effect, string icon, byte r, byte g, byte b)
+    {
+        var block = new TextBlock();
+        block.Inlines ??= [];
+
+        StatusBarBuilder.Build(
+            block.Inlines,
+            health: 20,
+            food: 20,
+            experienceLevel: 0,
+            experienceProgress: 0,
+            totalExperience: 0,
+            effects: [new EffectSnapshot($"minecraft:{effect}", Amplifier: 0, Level: 1, Duration: 600, IsInfinite: false, IsAmbient: false, ShowParticles: true, ShowIcon: true)],
+            showEffectNames: false,
+            HostTranslations.CreateDefault());
+
+        Run run = block.Inlines.OfType<Run>().Last();
+        Assert.StartsWith($"{icon} (", run.Text, StringComparison.Ordinal);
+        Assert.Equal(Color.FromRgb(r, g, b), Assert.IsType<SolidColorBrush>(run.Foreground).Color);
+    }
+
     [Fact]
     public void InlineRenderer_KeepsDecorations_WhenColourIsOff()
     {
