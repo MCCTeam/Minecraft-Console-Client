@@ -83,7 +83,7 @@ All scripts share a chat allowance of eight messages per ten seconds. Excess mes
 | Server | `server.tps`, `server.protocol`, `server.score("kills", "Alice")` | Tracked server state |
 | Inventory reads | `inv.list`, `inv.count`, `inv.has`, `inv.container` | `inventory.read`, inventory tracking |
 | Inventory actions | `inv.select`, `inv.drop`, `inv.move`, `inv.take`, `inv.put` | `inventory.write` and negotiated action support |
-| World reads | `world.block_at`, `world.sign_text` | `world.read`, terrain tracking |
+| World reads | `world.block_at`, `world.biome_at`, `world.sign_text` | `world.read`, terrain tracking |
 | World search | `world.find_blocks`, `world.find_signs` | `world.search`, terrain tracking |
 | World actions | `world.dig`, `world.place`, `world.use`, `world.looking_at` | `world.write`, gameplay gates and mutation allowance |
 | Entity reads | `entities.near`, `entities.by_id`, `entities.nearest` | `entity.read`, entity tracking |
@@ -109,6 +109,8 @@ The newest movement request wins. The previous request receives a superseded err
 3. Catch failures if the window closes during an action.
 
 `trade.list()` reads offers. `trade.buy(index, count)` returns completed units. `enchant.options()` reads choices. `enchant.choose("top")` selects one.
+
+In an offer, `first` is the first input with the current price, and `base_first` is the same input with the base price. `special_price` is the change from reputation and the Hero of the Village effect. A negative value is a discount. `demand` and `price_multiplier` raise the price of an offer that is used often. Before 1.14 these three fields are zero.
 
 ## Server dialogs
 
@@ -237,7 +239,7 @@ Missing optional values appear as `none`. Check them before performing numeric c
 | `player_list` | `players`, `count`, `header`, `footer` |
 | `container_open` | `window`, `title`, `kind` |
 | `container_close` | `window` |
-| `entity_add`, `entity_remove` | `id`, `uuid`, `type`, `name`, `custom_name`, `is_player`, `x`, `y`, `z`, `distance`, `yaw`, `pitch`, `pose`, `on_ground` |
+| `entity_add`, `entity_remove` | `id`, `uuid`, `type`, `name`, `custom_name`, `is_player`, `x`, `y`, `z`, `distance`, `yaw`, `pitch`, `pose`, `on_ground`, `villager_type`, `villager_profession`, `villager_level` |
 | `dialog` | `title`, `body`, `inputs`, `buttons`, `input_keys`, `registry_id` |
 
 Dialog input rows contain `key`, `label`, `kind`, and `value`. Button rows contain `index` and `label`.
