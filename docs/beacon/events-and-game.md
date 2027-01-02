@@ -110,7 +110,7 @@ The newest movement request wins. The previous request receives a superseded err
 
 `trade.list()` reads offers. `trade.buy(index, count)` returns completed units. `enchant.options()` reads choices. `enchant.choose("top")` selects one.
 
-In an offer, `first` is the first input with the current price, and `base_first` is the same input with the base price. `special_price` is the change from reputation and the Hero of the Village effect. A negative value is a discount. `demand` and `price_multiplier` raise the price of an offer that is used often. Before 1.14 these three fields are zero.
+In an offer, `first` is the first input with the current price, and `base_first` is the same input with the base price. `special_price` is the change from reputation and the Hero of the Village effect. A negative value is a discount. `demand` and `price_multiplier` raise the price of an offer that is used often. Before 1.14 these three fields are zero. A 1.14 server sends the finished price only, so `first` and `base_first` are equal. Servers of 1.14.1 to 1.14.3 do not send the demand, so they can charge more than `first`.
 
 ## Server dialogs
 

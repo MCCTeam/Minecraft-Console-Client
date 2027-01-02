@@ -7,7 +7,7 @@ on:
       build_number:
         description: Early-access build number
         required: true
-        default: '14'
+        default: '15'
         type: string
 
 permissions:
@@ -143,9 +143,9 @@ jobs:
           root = ET.parse('artifacts/test-results/mcc.trx').getroot()
           counts = next(item.attrib for item in root.iter() if item.tag.rsplit('}', 1)[-1] == 'Counters')
           for key in ('total', 'executed', 'passed'):
-              assert int(counts[key]) == 949, counts
+              assert int(counts[key]) == 960, counts
           assert int(counts['failed']) == 0, counts
-          print('All 949 CLI tests passed without skips.')
+          print('All 960 CLI tests passed without skips.')
           PY
       - name: Publish self-contained single-file executable
         run: |
