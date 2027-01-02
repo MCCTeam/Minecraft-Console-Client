@@ -6,7 +6,7 @@ MCC 2.0 is a cross-platform console and terminal UI client for Minecraft Java Ed
 
 - Active solution: `Mcc.slnx`.
 - Host implementation: `src/Mcc.Cli/`. Host tests: `src/Mcc.Cli.Tests/`.
-- DMCBK packages: `0.1.0-preview.12`. UMPK packages: `0.12.0-beta`.
+- DMCBK packages: `0.1.0-preview.13`. UMPK packages: `0.12.0-beta.1`.
 - Restore libraries through NuGet. Do not add sibling project references or copy DMCBK, UMPK or official plugin implementations into this repository.
 - The legacy client, GUI, debug tools, Docker setup and old skills were removed. Current Docker files and skills target MCC 2.0.
 - MCC code uses MIT. Preserve external dependencies' licenses and attribution.
